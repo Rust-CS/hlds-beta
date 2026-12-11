@@ -1,0 +1,11 @@
+**
+!Cargo.toml
+!Cargo.lock
+!crates/
+!crates/**
+!examples/
+!examples/pawn/
+!examples/pawn/goldrust_demo.amxx
+!server.windows.100.toml
+!LICENSE-MIT
+!LICENSE-APACHE

@@ -1,0 +1,32 @@
+services:
+  goldrust:
+    image: ${GOLDRUST_IMAGE:-ghcr.io/rust-cs/hlds-beta:latest}
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    ports:
+      - "${GOLDRUST_PORT:-27015}:${GOLDRUST_PORT:-27015}/udp"
+    volumes:
+      - type: bind
+        source: ${CSTRIKE_BASE_DIR:?Set CSTRIKE_BASE_DIR to the directory containing cstrike}
+        target: /game
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${GOLDRUST_CONFIG:-./server.windows.100.toml}
+        target: /config/server.toml
+        read_only: true
+        bind:
+          create_host_path: false
+    command:
+      - --config
+      - /config/server.toml
+      - --basedir
+      - /game
+      - --set
+      - server.address=0.0.0.0:27015
+      - --port
+      - "${GOLDRUST_PORT:-27015}"

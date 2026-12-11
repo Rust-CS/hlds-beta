@@ -26,6 +26,8 @@ Clean-room: no code from HLDS, ReHLDS, Xash3D or the HLSDK. They are only used t
 
 ## Run
 
+For a Linux host, see the [Docker and GitHub Container Registry guide](docs/docker.md).
+
 See [the Windows build and launcher guide](docs/windows-server.md) for packaging and client connection details.
 
 The optional 100-slot profile requires a client that implements [GoldRust protocol 248](docs/extended-player-limit.md).
