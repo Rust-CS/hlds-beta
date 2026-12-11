@@ -212,7 +212,7 @@ impl Server {
         for mate in mates {
             self.send_to(mate, &audio);
             self.send_to(mate, &text);
-            if let Some(c) = self.clients[mate].as_mut() {
+            if let Some(c) = self.clients[mate].as_mut().filter(|c| c.receives_game_packets()) {
                 c.unreliable.extend_from_slice(&icon);
             }
         }
@@ -220,7 +220,7 @@ impl Server {
 
     fn temp_entity(&mut self, payload: &[u8]) {
         for c in self.clients.iter_mut().flatten() {
-            if c.stage == Stage::InGame {
+            if c.receives_game_packets() {
                 c.unreliable.push(SVC_TEMP_ENTITY);
                 c.unreliable.extend_from_slice(payload);
             }
@@ -664,7 +664,7 @@ impl Server {
             args,
         };
         for c in self.clients.iter_mut().flatten() {
-            if c.stage == Stage::InGame && c.events.len() < 64 {
+            if c.receives_game_packets() && c.events.len() < 64 {
                 c.events.push(event);
             }
         }

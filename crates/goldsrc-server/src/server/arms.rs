@@ -9,7 +9,7 @@ use goldsrc_physics::{
 use super::Server;
 use super::combat::{Hit, HitGroup};
 use super::trace::{hitgroup_at, segment_box};
-use crate::client::{Stage, WeaponHud};
+use crate::client::WeaponHud;
 use crate::signon::{self, GameEvent};
 use crate::usermsg::{self, UserMsg};
 use crate::weapons::table::{self, weapon};
@@ -175,7 +175,7 @@ impl Server {
             args,
         };
         for (i, c) in self.clients.iter_mut().enumerate() {
-            let Some(c) = c.as_mut().filter(|c| c.stage == Stage::InGame) else {
+            let Some(c) = c.as_mut().filter(|c| c.receives_game_packets()) else {
                 continue;
             };
             if i == shooter && WeaponHud::predicted(&c.userinfo) {
@@ -385,7 +385,7 @@ impl Server {
         let mut msg = vec![SVC_SOUND];
         msg.extend(bits.finish());
         for c in self.clients.iter_mut().flatten() {
-            if c.stage == Stage::InGame {
+            if c.receives_game_packets() {
                 c.unreliable.extend_from_slice(&msg);
             }
         }
@@ -394,7 +394,7 @@ impl Server {
     fn reload_sound(&mut self, slot: usize) {
         let origin = self.clients[slot].as_ref().unwrap().player.origin;
         for (i, c) in self.clients.iter_mut().enumerate() {
-            let Some(c) = c.as_mut().filter(|c| c.stage == Stage::InGame && i != slot) else {
+            let Some(c) = c.as_mut().filter(|c| c.receives_game_packets() && i != slot) else {
                 continue;
             };
             let d = (0..3)
@@ -414,7 +414,7 @@ impl Server {
         let Some(c) = self.clients[slot].as_mut() else {
             return;
         };
-        if c.stage != Stage::InGame || !c.game.alive {
+        if !c.receives_game_packets() || !c.game.alive {
             return;
         }
         let inv = &c.weapons;

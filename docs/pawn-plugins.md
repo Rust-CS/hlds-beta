@@ -24,6 +24,6 @@ amxxpc goldrust_demo.sma
 - `plugin_init` вызывается при запуске сервера. `client_putinserver` и `client_disconnect` вызываются при входе игрока в игру и выходе.
 - `register_plugin` и `register_clcmd` позволяют объявить плагин и зарегистрировать команды игрока. Для чата используйте `say /команда` или `say_team /команда`. Обработчик может скрыть команду из чата, вернув `PLUGIN_HANDLED`. Флаги доступа для команд пока не поддерживаются.
 - `server_print` и `client_print` принимают простой текст и подстановки `%s`, `%d`, `%i`, `%c`, `%%`. Для `client_print` доступны `print_chat` и `print_center`.
-- Для чтения состояния доступны `get_mapname`, `get_user_name`, `get_user_userid`, `is_user_connected`, `is_user_alive`, `get_user_frags`, `get_user_deaths` и числовой вариант `get_user_team`.
+- Для чтения состояния доступны `get_mapname`, `get_user_name`, `get_user_userid`, `is_user_connected`, `is_user_alive`, `is_user_bot`, `get_user_frags`, `get_user_deaths` и числовой вариант `get_user_team`.
 
 Совместимость с AMX Mod X пока частичная. Модули `cstrike`, `fun`, `fakemeta`, `hamsandwich` и привычные API событий, меню и задач требуют отдельных реализаций. Сервер пишет в лог список неизвестных нативных функций при загрузке. Если выполнение плагина встречает неподдерживаемую инструкцию или превышает лимит, сервер отключает этот плагин и продолжает работу. После изменения конфигурации перезапустите сервер.

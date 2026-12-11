@@ -3,6 +3,7 @@ name = "GoldRust 100"
 address = "127.0.0.1:27015"
 base_dir = "."
 max_players = 100
+fake_clients = 98
 
 [maps]
 start = "de_dust2"

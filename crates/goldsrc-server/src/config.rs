@@ -23,6 +23,8 @@ pub struct ServerConfig {
     pub name: String,
     pub address: SocketAddr,
     pub max_players: u8,
+    /// Stationary server-side clients. At least two slots stay open for players.
+    pub fake_clients: u8,
     /// Empty means no password.
     pub password: String,
     /// Empty disables remote console access.
@@ -100,6 +102,7 @@ impl Default for ServerConfig {
             name: "Rust GoldSrc Server".into(),
             address: "0.0.0.0:27015".parse().unwrap(),
             max_players: 16,
+            fake_clients: 0,
             password: String::new(),
             rcon_password: String::new(),
             base_dir: PathBuf::from("."),
@@ -168,6 +171,9 @@ impl Config {
                 "server.max_players must be between 1 and {}",
                 goldsrc_proto::MAX_PLAYERS
             ));
+        }
+        if self.server.fake_clients > self.server.max_players.saturating_sub(2) {
+            return Err("server.fake_clients must leave at least two player slots free".into());
         }
         Ok(())
     }

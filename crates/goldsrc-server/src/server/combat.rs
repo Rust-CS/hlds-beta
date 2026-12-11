@@ -187,6 +187,9 @@ impl Server {
             return;
         };
         v.game.alive = false;
+        if v.is_bot() {
+            v.bot_respawn_at = Some(std::time::Instant::now() + super::bots::RESPAWN_DELAY);
+        }
         v.player.health = 0.0;
         v.player.deadflag = DEAD_DEAD;
         if weapon == super::bomb::BOMB_KILL {

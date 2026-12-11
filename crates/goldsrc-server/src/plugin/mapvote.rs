@@ -156,7 +156,7 @@ impl MapVote {
             return;
         }
         self.rockers.insert(slot);
-        let players = api.players().len().max(1);
+        let players = api.players().iter().filter(|p| !p.bot).count().max(1);
         let needed = ((players as f32 * self.s.rtv_ratio).ceil() as usize).max(1);
         let name = api.player(slot).map(|p| p.name).unwrap_or_default();
         if self.rockers.len() >= needed {

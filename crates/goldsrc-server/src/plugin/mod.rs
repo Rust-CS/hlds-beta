@@ -24,6 +24,7 @@ pub struct PlayerInfo {
     pub frags: i32,
     pub deaths: i32,
     pub ping_ms: u32,
+    pub bot: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

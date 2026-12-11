@@ -24,6 +24,7 @@ use goldsrc_physics::{PhysEnt, SOLID_SLIDEBOX, run_command};
 mod armoury;
 mod arms;
 mod bomb;
+mod bots;
 mod buy;
 mod combat;
 mod console;
@@ -158,6 +159,7 @@ impl Server {
             plugin.initialized(api);
             false
         });
+        self.add_fake_clients();
         if self.hit_models.is_empty() {
             log(format_args!(
                 "player models not found, hits use height bands"
@@ -212,6 +214,7 @@ impl Server {
                     frags: c.game.frags,
                     deaths: c.game.deaths,
                     ping_ms: c.ping_ms(),
+                    bot: c.is_bot(),
                 })
             })
             .collect()
@@ -240,6 +243,7 @@ impl Server {
     fn send_to(&mut self, slot: usize, data: &[u8]) {
         if let Some(c) = self.clients.get_mut(slot).and_then(Option::as_mut)
             && c.stage != Stage::Connected
+            && !c.is_bot()
         {
             c.netchan.queue_reliable(data);
         }
@@ -407,12 +411,13 @@ impl Server {
             return;
         };
         log(format_args!("{}: kicked ({reason})", c.name));
-        let mut m = messages::ServerMessage::new();
-        m.disconnect(reason);
-        c.netchan.queue_reliable(&m.finish());
-        let packet = c.netchan.transmit(&[]);
-        let addr = c.addr;
-        self.send(&packet, addr);
+        if let Some(addr) = c.addr {
+            let mut m = messages::ServerMessage::new();
+            m.disconnect(reason);
+            c.netchan.queue_reliable(&m.finish());
+            let packet = c.netchan.transmit(&[]);
+            self.send(&packet, addr);
+        }
         self.remove_client(slot);
     }
 
@@ -436,6 +441,11 @@ impl Server {
         m.stufftext("reconnect\n");
         let reconnect = m.finish();
         for c in self.clients.iter_mut().flatten() {
+            if c.is_bot() {
+                c.game.alive = false;
+                c.weapons.clear();
+                continue;
+            }
             c.stage = Stage::Connected;
             c.forget_frames();
             c.delta_sequence = None;
@@ -443,6 +453,7 @@ impl Server {
             c.last_command = None;
             c.netchan.queue_reliable(&reconnect);
         }
+        self.spawn_fake_clients();
         Ok(())
     }
 
@@ -523,6 +534,7 @@ impl Server {
             }
         }
         self.rules_tick(now);
+        self.respawn_fake_clients(now);
         let time = self.time(now);
         let dt = now.duration_since(self.last_frame).as_secs_f32();
         self.last_frame = now;
@@ -557,6 +569,7 @@ impl Server {
             let Some(c) = self.clients[slot].as_mut() else {
                 continue;
             };
+            let Some(addr) = c.addr else { continue };
             if !c.wants_send(now) {
                 continue;
             }
@@ -604,7 +617,7 @@ impl Server {
             } else {
                 Vec::new()
             };
-            out.push((c.addr, c.transmit(&datagram, now)));
+            out.push((addr, c.transmit(&datagram, now)));
         }
         out
     }
@@ -660,6 +673,7 @@ impl Server {
         for (slot, c) in self.clients.iter_mut().enumerate() {
             if let Some(c) = c
                 && c.stage != Stage::Connected
+                && !c.is_bot()
                 && Some(slot) != except
             {
                 c.netchan.queue_reliable(data);
@@ -812,7 +826,7 @@ impl Server {
         let slot = self
             .clients
             .iter()
-            .position(|c| c.as_ref().is_some_and(|c| c.addr == from))
+            .position(|c| c.as_ref().is_some_and(|c| c.addr == Some(from)))
             .or_else(|| self.clients.iter().position(Option::is_none));
         let Some(slot) = slot else {
             log(format_args!("{from}: refused: server is full"));
@@ -837,7 +851,7 @@ impl Server {
         let slot = self
             .clients
             .iter()
-            .position(|c| c.as_ref().is_some_and(|c| c.addr == from))?;
+            .position(|c| c.as_ref().is_some_and(|c| c.addr == Some(from)))?;
         let client = self.clients[slot].as_mut().unwrap();
 
         let received = match client.netchan.process(packet) {
@@ -1273,7 +1287,7 @@ impl Server {
             app_id: APP_ID_CSTRIKE,
             players: self.players().count() as u8,
             max_players: self.cfg.server.max_players,
-            bots: 0,
+            bots: self.players().filter(|c| c.is_bot()).count() as u8,
             password: !self.cfg.server.password.is_empty(),
             vac: false,
             version: VERSION.into(),

@@ -58,7 +58,7 @@ impl WeaponHud {
 
 #[derive(Debug)]
 pub struct Client {
-    pub addr: SocketAddr,
+    pub addr: Option<SocketAddr>,
     pub user_id: i32,
     pub name: String,
     pub userinfo: Vec<u8>,
@@ -90,6 +90,7 @@ pub struct Client {
     /// For move tracing: when the client entered the game and how many
     /// milliseconds of commands it has run since.
     pub in_game_since: Option<Instant>,
+    pub bot_respawn_at: Option<Instant>,
     pub simulated_msec: u64,
     frames: Vec<Option<SentFrame>>,
     pub last_heard: Instant,
@@ -106,6 +107,24 @@ pub struct Client {
 impl Client {
     pub fn new(
         addr: SocketAddr,
+        user_id: i32,
+        name: String,
+        userinfo: Vec<u8>,
+        now: Instant,
+    ) -> Self {
+        Self::create(Some(addr), user_id, name, userinfo, now)
+    }
+
+    pub fn new_bot(user_id: i32, name: String, now: Instant) -> Self {
+        let userinfo = info::set(b"", b"name", name.as_bytes());
+        let mut bot = Self::create(None, user_id, name, userinfo, now);
+        bot.stage = Stage::InGame;
+        bot.in_game_since = Some(now);
+        bot
+    }
+
+    fn create(
+        addr: Option<SocketAddr>,
         user_id: i32,
         name: String,
         userinfo: Vec<u8>,
@@ -135,6 +154,7 @@ impl Client {
             last_move_sequence: None,
             delta_sequence: None,
             in_game_since: None,
+            bot_respawn_at: None,
             simulated_msec: 0,
             frames: vec![None; FRAME_BACKUP],
             last_heard: now,
@@ -148,6 +168,14 @@ impl Client {
         };
         client.set_userinfo(userinfo);
         client
+    }
+
+    pub fn is_bot(&self) -> bool {
+        self.addr.is_none()
+    }
+
+    pub fn receives_game_packets(&self) -> bool {
+        self.stage == Stage::InGame && !self.is_bot()
     }
 
     pub fn set_userinfo(&mut self, userinfo: Vec<u8>) {
@@ -175,6 +203,9 @@ impl Client {
     }
 
     pub fn timed_out(&self, now: Instant) -> bool {
+        if self.is_bot() {
+            return false;
+        }
         let limit = match self.state {
             State::Connected => TIMEOUT,
             State::Disconnecting => DISCONNECT_GRACE,

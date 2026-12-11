@@ -7,6 +7,8 @@ name = "Rust GoldSrc Server"
 address = "0.0.0.0:27015"
 # 1–32 uses GoldSrc protocol 48. 33–100 requires a GoldRust protocol 248 client.
 max_players = 16
+# Stationary bots that respawn after a kill. Leave at least two slots free.
+fake_clients = 0
 password = ""
 rcon_password = ""
 # The Half-Life install, i.e. the directory that contains cstrike/.

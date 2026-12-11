@@ -69,8 +69,10 @@ impl Server {
                 Some(v) => format!("{key} = {v}"),
                 None => format!("unknown setting {key}"),
             },
-            ("set", [key, ..]) if args.len() >= 3 && key == "server.max_players" => {
-                "server.max_players must be set before starting the server.".into()
+            ("set", [key, ..])
+                if args.len() >= 3 && matches!(key.as_str(), "server.max_players" | "server.fake_clients") =>
+            {
+                format!("{key} must be set before starting the server.")
             }
             ("set", [key, ..]) if args.len() >= 3 => {
                 let value = rest[key.len()..].trim();
@@ -116,7 +118,7 @@ impl Server {
                 "{slot:>4} {:>6}  {:<24} {:<22} {:>5} {state:>8}",
                 c.user_id,
                 c.name,
-                c.addr.to_string(),
+                c.addr.map_or_else(|| "BOT".into(), |addr| addr.to_string()),
                 c.ping_ms()
             );
         }

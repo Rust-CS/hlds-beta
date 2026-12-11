@@ -372,12 +372,7 @@ impl World {
     /// origins, trying the points in a rotating order from `start`. Teams
     /// without points of their own use the other team's.
     pub fn spawn_point(&self, team: Team, occupied: &[[f32; 3]], start: usize) -> Placement {
-        let own: Vec<&Placement> = self.spawns.iter().filter(|p| p.team == team).collect();
-        let pool = if own.is_empty() {
-            self.spawns.iter().collect()
-        } else {
-            own
-        };
+        let pool = self.team_spawns(team);
         let clear = |p: &Placement| {
             occupied.iter().all(|o| {
                 (o[0] - p.origin[0]).abs() > 32.0
@@ -390,6 +385,15 @@ impl World {
             .map(|i| pool[(start + i) % n])
             .find(|p| clear(p))
             .unwrap_or(pool[start % n])
+    }
+
+    pub(crate) fn team_spawns(&self, team: Team) -> Vec<&Placement> {
+        let own: Vec<_> = self.spawns.iter().filter(|p| p.team == team).collect();
+        if own.is_empty() {
+            self.spawns.iter().collect()
+        } else {
+            own
+        }
     }
 
     pub fn map_path(&self) -> String {

@@ -49,12 +49,12 @@ const ENTITIES: &str = r#"{
 }
 "#;
 
-fn bsp() -> Vec<u8> {
+fn bsp(entities: &str) -> Vec<u8> {
     const LUMPS: usize = 15;
     const LEAFS: usize = 10;
     const MODELS: usize = 14;
 
-    let mut entities = ENTITIES.as_bytes().to_vec();
+    let mut entities = entities.as_bytes().to_vec();
     entities.push(0);
     let mut leaf = vec![0u8; 28];
     leaf[0..4].copy_from_slice(&(-1i32).to_le_bytes()); // empty contents
@@ -92,7 +92,20 @@ pub fn base_dir() -> PathBuf {
         let dir = std::env::temp_dir().join(format!("goldsrc-server-test-{}", std::process::id()));
         let game = dir.join("cstrike");
         std::fs::create_dir_all(game.join("maps")).unwrap();
-        std::fs::write(game.join("maps/test.bsp"), bsp()).unwrap();
+        std::fs::write(game.join("maps/test.bsp"), bsp(ENTITIES)).unwrap();
+        let mut spawns = String::from("{\n\"classname\" \"worldspawn\"\n}\n");
+        for (class, y) in [("info_player_start", 128), ("info_player_deathmatch", -128)] {
+            for i in 0..50 {
+                let x = i * 64;
+                use std::fmt::Write;
+                writeln!(
+                    spawns,
+                    "{{\n\"classname\" \"{class}\"\n\"origin\" \"{x} {y} 36\"\n}}"
+                )
+                .unwrap();
+            }
+        }
+        std::fs::write(game.join("maps/hundred.bsp"), bsp(&spawns)).unwrap();
         std::fs::write(game.join("delta.lst"), DELTA_LST).unwrap();
         dir
     })

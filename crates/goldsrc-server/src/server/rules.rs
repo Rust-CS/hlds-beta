@@ -160,6 +160,10 @@ impl Server {
         self.playing().filter(|(_, c)| c.game.team == team).count()
     }
 
+    fn human_team_count(&self, team: Team) -> usize {
+        self.playing().filter(|(_, c)| c.game.team == team && !c.is_bot()).count()
+    }
+
     fn alive_count(&self, team: Team) -> usize {
         self.playing()
             .filter(|(_, c)| c.game.team == team && c.game.alive)
@@ -355,7 +359,7 @@ impl Server {
                 } else {
                     mine > theirs + limit
                 };
-            let full = self.team_count(team) >= self.world.spawn_count(team);
+            let full = self.human_team_count(team) >= self.world.spawn_count(team);
             if full || stacked {
                 let msg = match (full, team) {
                     (true, Team::Terrorist) => "#Terrorists_Full",
@@ -444,7 +448,20 @@ impl Server {
         if !team.is_playing() {
             return;
         }
-        let spawn = self.world.spawn_point(team, &occupied, slot);
+        let spawn = if c.is_bot() {
+            let Some(spawn) = self.bot_spawn(team, &occupied, slot) else { return };
+            spawn
+        } else {
+            let spawn = self.world.spawn_point(team, &occupied, slot);
+            if self.cfg.server.fake_clients > 0
+                && occupied.iter().any(|&p| !super::bots::clear_of_player(spawn.origin, p))
+                && let Some(clear) = self.nearby_spawn(team, &occupied, slot)
+            {
+                clear
+            } else {
+                spawn
+            }
+        };
         let mut player = PlayerState::spawned(
             [spawn.origin[0], spawn.origin[1], spawn.origin[2] + 1.0],
             spawn.angles,
@@ -458,7 +475,10 @@ impl Server {
         let time_left = self.round_time_left();
         let c = self.clients[slot].as_mut().unwrap();
         let survived = c.game.alive && !c.weapons.guns.is_empty();
-        if !survived {
+        if c.is_bot() {
+            c.weapons.clear();
+            c.bot_respawn_at = None;
+        } else if !survived {
             weapons::give_spawn_loadout(&mut c.weapons, team == Team::Terrorist, time);
             c.game.armor = 0;
             c.game.helmet = false;
@@ -469,6 +489,10 @@ impl Server {
         c.game.waiting = false;
         c.pending_setangle = true;
         c.hud.reset();
+        if c.is_bot() {
+            self.broadcast(&usermsg::score_attrib(slot, 0), None);
+            return;
+        }
         let money = c.game.money;
         let mut hud = usermsg::empty("ResetHUD");
         hud.extend(usermsg::byte_msg("HideWeapon", HIDE_FLASHLIGHT));
@@ -490,14 +514,19 @@ impl Server {
         let c = self.clients[slot].as_mut().unwrap();
         c.game.alive = false;
         c.game.defusing = false;
+        let bot = c.is_bot();
         if c.game.defuser {
             c.game.defuser = false;
-            c.netchan
-                .queue_reliable(&usermsg::status_icon(false, "defuser", [0, 160, 0]));
+            if !bot {
+                c.netchan
+                    .queue_reliable(&usermsg::status_icon(false, "defuser", [0, 160, 0]));
+            }
         }
         c.weapons.clear();
         c.hud.current = None;
-        c.netchan.queue_reliable(&usermsg::cur_weapon(false, 0, 0));
+        if !bot {
+            c.netchan.queue_reliable(&usermsg::cur_weapon(false, 0, 0));
+        }
         let p = &mut c.player;
         p.iuser1 = OBS_ROAMING;
         p.health = 0.0;
@@ -513,7 +542,7 @@ impl Server {
         if self.rounds.phase != Phase::Waiting {
             return;
         }
-        if self.team_count(Team::Terrorist) > 0 && self.team_count(Team::CounterTerrorist) > 0 {
+        if self.human_team_count(Team::Terrorist) > 0 && self.human_team_count(Team::CounterTerrorist) > 0 {
             let msg = usermsg::text_msg(Print::Center, "#Game_Commencing", &[]);
             self.broadcast(&msg, None);
             self.rounds.phase = Phase::Over {

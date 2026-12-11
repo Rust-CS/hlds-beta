@@ -199,11 +199,15 @@ fn sign_on_reaches_game_frames() {
 }
 
 fn join(server: &Running, name: &str) -> (Client, Netchan) {
+    join_with_protocol(server, name, PROTOCOL_VERSION)
+}
+
+fn join_with_protocol(server: &Running, name: &str, protocol: i32) -> (Client, Netchan) {
     let client = Client::new(server);
     let challenge = client.challenge();
-    let accept = text(&client.connect(48, challenge, &format!(r"\name\{name}\_vgui_menus\0")));
+    let accept = text(&client.connect(protocol, challenge, &format!(r"\name\{name}\_vgui_menus\0")));
     assert!(accept.starts_with("B "), "{accept}");
-    let mut chan = Netchan::new();
+    let mut chan = Netchan::for_protocol(protocol);
     for (cmd, reply) in [
         (&b"\x03new\0"[..], svc::PRINT),
         (b"\x03sendres\0", 43),
@@ -216,6 +220,59 @@ fn join(server: &Running, name: &str) -> (Client, Netchan) {
         });
     }
     (client, chan)
+}
+
+#[test]
+fn two_players_can_join_and_spawn_with_98_bots() {
+    let Some(base) = std::env::var_os("GOLDRUST_TEST_GAME") else { return };
+    let mut cfg = Config::default();
+    cfg.server.base_dir = base.into();
+    cfg.server.max_players = 100;
+    cfg.server.fake_clients = 98;
+    let server = start_server(cfg);
+    let mut players = Vec::new();
+    for name in ["First", "Second"] {
+        let (client, mut chan) = join_with_protocol(&server, name, EXTENDED_PROTOCOL_VERSION);
+        pump(&client, &mut chan, b"\x03jointeam 1\0", |m| text(m).contains("#Terrorist_Select"));
+        pump(&client, &mut chan, b"\x03joinclass 1\0", |m| text(m).contains("model\\terror"));
+        players.push((client, chan));
+    }
+    let third = Client::new(&server);
+    let reply = third.connect(EXTENDED_PROTOCOL_VERSION, third.challenge(), r"\name\Third");
+    assert!(text(&reply).contains("Server is full"));
+}
+
+#[test]
+fn fake_clients_use_authored_spawns_on_a_map_with_100_points() {
+    let mut cfg = Config::default();
+    cfg.server.base_dir = fixture::base_dir();
+    cfg.server.address = "127.0.0.1:0".parse().unwrap();
+    cfg.server.max_players = 100;
+    cfg.server.fake_clients = 98;
+    cfg.maps.start = "hundred".into();
+    let server = Server::bind(cfg.clone()).unwrap();
+    assert_eq!(
+        server.player_infos().iter().filter(|p| p.bot && p.alive).count(),
+        98
+    );
+    let server = start_server(cfg);
+    let mut players = Vec::new();
+    let spawn_hud = [
+        goldsrc_server::usermsg::empty("ResetHUD"),
+        goldsrc_server::usermsg::byte_msg("HideWeapon", 2),
+    ]
+    .concat();
+    for (name, team, class) in [
+        ("First", &b"\x03jointeam 1\0"[..], "#Terrorist_Select"),
+        ("Second", &b"\x03jointeam 2\0"[..], "#CT_Select"),
+    ] {
+        let (client, mut chan) = join_with_protocol(&server, name, EXTENDED_PROTOCOL_VERSION);
+        pump(&client, &mut chan, team, |m| text(m).contains(class));
+        pump(&client, &mut chan, b"\x03joinclass 1\0", |m| {
+            m.windows(spawn_hud.len()).any(|bytes| bytes == spawn_hud.as_slice())
+        });
+        players.push((client, chan));
+    }
 }
 
 #[test]

@@ -557,7 +557,7 @@ impl Server {
 
     pub(super) fn raw_unreliable(&mut self, payload: &[u8]) {
         for c in self.clients.iter_mut().flatten() {
-            if c.stage == Stage::InGame {
+            if c.receives_game_packets() {
                 c.unreliable.extend_from_slice(payload);
             }
         }

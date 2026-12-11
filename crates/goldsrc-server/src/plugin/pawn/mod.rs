@@ -23,6 +23,7 @@ const NATIVES: &[&str] = &[
     "client_print",
     "is_user_connected",
     "is_user_alive",
+    "is_user_bot",
     "get_user_frags",
     "get_user_deaths",
     "get_user_team",
@@ -223,7 +224,7 @@ fn native(
             };
             vm.write_string(arg(1)?, arg(2)?, &name)
         }
-        "is_user_connected" | "is_user_alive" | "get_user_frags" | "get_user_deaths"
+        "is_user_connected" | "is_user_alive" | "is_user_bot" | "get_user_frags" | "get_user_deaths"
         | "get_user_team" | "get_user_userid" => {
             let id = arg(0)?;
             if name == "get_user_team" && args.get(2).is_some_and(|&length| length > 0) {
@@ -239,6 +240,7 @@ fn native(
             match name.as_str() {
                 "is_user_connected" => Ok(1),
                 "is_user_alive" => Ok(Cell::from(player.alive)),
+                "is_user_bot" => Ok(Cell::from(player.bot)),
                 "get_user_frags" => Ok(player.frags),
                 "get_user_deaths" => Ok(player.deaths),
                 "get_user_team" => Ok(player.team.score_id().into()),
