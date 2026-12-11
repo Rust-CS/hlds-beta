@@ -1,0 +1,62 @@
+# Copy to server.toml and adjust. Every key is optional; missing ones use the
+# defaults shown here. Any key can also be overridden from the command line
+# (--set game.freeze_time=3) or changed live from the console (set game.freeze_time 3).
+
+[server]
+name = "Rust GoldSrc Server"
+address = "0.0.0.0:27015"
+# 1–32 uses GoldSrc protocol 48. 33–100 requires a GoldRust protocol 248 client.
+max_players = 16
+password = ""
+rcon_password = ""
+# The Half-Life install, i.e. the directory that contains cstrike/.
+base_dir = "/home/me/.steam/steam/steamapps/common/Half-Life"
+game_dir = "cstrike"
+
+[game]
+freeze_time = 6.0    # seconds
+round_time = 120.0   # seconds
+buy_time = 90.0      # seconds after freeze time
+start_money = 800
+max_money = 16000
+time_limit = 30.0    # minutes per map, 0 = unlimited
+max_rounds = 0       # 0 = unlimited
+friendly_fire = false
+c4_timer = 35.0      # seconds from plant to explosion
+# Hostage kills that get a terrorist kicked (0 = never).
+hostage_penalty = 13
+team_size_difference = 2
+auto_team_balance = true
+all_talk = false
+footsteps = true
+motd = "Welcome! Type rtv to vote for another map."
+
+[physics]
+gravity = 800.0
+max_speed = 320.0
+accelerate = 5.0
+air_accelerate = 10.0
+friction = 4.0
+stop_speed = 75.0
+
+[maps]
+start = "de_dust2"
+cycle = ["de_dust2", "de_inferno", "de_nuke", "de_train", "cs_office", "de_aztec"]
+
+# Plugins are enabled by having a table here; `enabled = false` turns one off.
+
+[plugins.welcome]
+message = "Welcome to {server}, {name}!"
+announce = "{name} joined the game"
+lines = ["Type rtv to change the map, nextmap / timeleft for info."]
+
+[plugins.mapvote]
+rtv_ratio = 0.6
+rtv_delay = 60
+choices = 5
+vote_seconds = 20
+vote_before_end = 180
+
+[plugins.admin]
+# The player proves the password with `setinfo _pw <password>` before connecting.
+admins = { "MyName" = "change-me" }

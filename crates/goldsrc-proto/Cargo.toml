@@ -1,0 +1,10 @@
+[package]
+name = "goldsrc-proto"
+description = "Wire formats of the GoldSrc (protocol 48) network protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,22 @@
+[server]
+name = "GoldRust"
+address = "127.0.0.1:27015"
+base_dir = "."
+max_players = 16
+
+[maps]
+start = "de_dust2"
+cycle = ["de_dust2", "de_inferno", "de_nuke", "de_train", "cs_office"]
+
+[game]
+time_limit = 30.0
+
+[plugins.welcome]
+message = "Welcome to {server}, {name}!"
+lines = ["Type rtv to vote for another map."]
+
+[plugins.mapvote]
+
+[plugins.pawn_demo]
+enabled = false
+amxx = "goldrust_demo.amxx"

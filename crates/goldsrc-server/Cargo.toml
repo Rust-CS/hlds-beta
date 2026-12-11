@@ -1,0 +1,19 @@
+[package]
+name = "goldsrc-server"
+description = "GoldSrc-compatible dedicated server written from scratch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+flate2 = "1"
+goldsrc-bsp = { path = "../goldsrc-bsp" }
+goldsrc-delta = { path = "../goldsrc-delta" }
+goldsrc-physics = { path = "../goldsrc-physics" }
+goldsrc-proto = { path = "../goldsrc-proto" }
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.3"
+
+[lints]
+workspace = true

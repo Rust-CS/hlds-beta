@@ -1,0 +1,10 @@
+[package]
+name = "goldsrc-bsp"
+description = "Parser for Half-Life (GoldSrc) BSP version 30 maps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

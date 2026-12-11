@@ -1,0 +1,17 @@
+[server]
+name = "GoldRust 100"
+address = "127.0.0.1:27015"
+base_dir = "."
+max_players = 100
+
+[maps]
+start = "de_dust2"
+cycle = ["de_dust2"]
+
+[plugins.welcome]
+
+[plugins.mapvote]
+
+[plugins.pawn_demo]
+enabled = false
+amxx = "goldrust_demo.amxx"

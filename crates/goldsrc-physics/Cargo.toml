@@ -1,0 +1,13 @@
+[package]
+name = "goldsrc-physics"
+description = "GoldSrc collision hulls and traces: BSP clip hulls, box hulls, player-move tracing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+goldsrc-bsp = { path = "../goldsrc-bsp" }
+
+[lints]
+workspace = true
