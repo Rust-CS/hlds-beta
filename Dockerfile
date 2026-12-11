@@ -5,7 +5,7 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ ./crates/
 RUN RUSTFLAGS="-C target-feature=+crt-static" \
-    cargo build --locked --release -p goldsrc-server
+    cargo build --locked --release --target x86_64-unknown-linux-musl -p goldsrc-server
 
 FROM scratch
 
@@ -14,7 +14,7 @@ LABEL org.opencontainers.image.source="https://github.com/Rust-CS/hlds-beta" \
       org.opencontainers.image.licenses="MIT OR Apache-2.0"
 
 WORKDIR /app
-COPY --from=build /src/target/release/goldsrc-server /app/goldsrc-server
+COPY --from=build /src/target/x86_64-unknown-linux-musl/release/goldsrc-server /app/goldsrc-server
 COPY server.windows.100.toml /app/server.toml
 COPY examples/pawn/goldrust_demo.amxx /app/goldrust_demo.amxx
 COPY LICENSE-MIT LICENSE-APACHE /app/licenses/
